@@ -794,20 +794,27 @@ input:focus-visible {
   background-color: rgba(239, 233, 222, 0.16);
 }
 
-/* Zero (Clown) Row */
+/* Zero (Jester) Row */
 .zero-cell {
   background-color: var(--surface-deep);
   border-color: var(--border-hairline);
+  color: var(--text-muted);
+}
+
+.zero-cell.has-zeros {
+  color: var(--danger);
 }
 
 .zero-cell:hover {
   background-color: var(--danger-surface);
   border-color: var(--danger-border);
+  color: var(--danger);
 }
 
-.zero-emoji {
-  font-size: 20px;
-  line-height: 1;
+.zero-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .zero-badge {
