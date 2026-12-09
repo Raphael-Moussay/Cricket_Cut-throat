@@ -1,10 +1,10 @@
 /**
- * Target numbers scored in the Cricket game.
+ * Target numbers scored in the Cricket game (in descending board order, ending with Bull).
  * @type {ReadonlyArray<number>}
  */
 const TARGET_NUMBERS = Object.freeze([20, 19, 18, 17, 16, 15, 25]);
 
-/** Target number representing a zero-point turn (clown). */
+/** Target number identifier representing a zero-point turn. */
 const TARGET_NUMBER_ZERO = 0;
 
 /**
@@ -33,10 +33,16 @@ const MAX_INITIALS_LENGTH = 3;
 /** Number of hits required to close a target number. */
 const HITS_TO_CLOSE = 3;
 
-/** Points awarded/penalized for standard Shanghai. */
+/** Hit count threshold for registering a consecutive double sequence. */
+const CONSECUTIVE_DOUBLE_COUNT = 2;
+
+/** Hit count threshold for registering a consecutive triple sequence. */
+const CONSECUTIVE_TRIPLE_COUNT = 3;
+
+/** Points penalized on opponents for a standard Shanghai. */
 const SHANGHAI_POINTS_STANDARD = 50;
 
-/** Points awarded/penalized for alternative (shifted) Shanghai. */
+/** Points penalized on opponents for a shifted (alternative) Shanghai. */
 const SHANGHAI_POINTS_ALT = 25;
 
 /** Penalty points inflicted on unfinished opponents when a player completes the grid. */
@@ -46,7 +52,7 @@ const GRID_COMPLETION_BONUS_PENALTY = 50;
 const MAX_CONDENSED_HISTORY_COUNT = 30;
 
 /** Duration in milliseconds for score and hit cell flash animations. */
-const FLASH_ANIMATION_DURATION_MS = 900;
+const FLASH_ANIMATION_DURATION_MS = 650;
 
 /** Haptic vibration duration in milliseconds for standard hits. */
 const VIBRATION_HIT_MS = 25;
@@ -57,7 +63,7 @@ const VIBRATION_CLOSE_PATTERN = Object.freeze([40, 50, 40]);
 /** Haptic vibration pattern for Shanghai or penalty strikes. */
 const VIBRATION_PENALTY_PATTERN = Object.freeze([60, 40, 60]);
 
-/** Haptic vibration pattern for a zero-point turn (clown). */
+/** Haptic vibration pattern for a zero-point turn. */
 const VIBRATION_ZERO_PATTERN = Object.freeze([30, 40, 70]);
 
 /** Haptic vibration pattern on match victory. */
@@ -67,7 +73,49 @@ const VIBRATION_VICTORY_PATTERN = Object.freeze([100, 80, 100, 80, 200]);
 const GRID_TARGET_COLUMN_WIDTH = "56px";
 
 /** CSS minimum column width for each player column. */
-const GRID_PLAYER_COLUMN_MIN_WIDTH = "70px";
+const GRID_PLAYER_COLUMN_MIN_WIDTH = "80px";
+
+/** Geometry constants for the flat Cricket dartboard emblem SVG. */
+const DARTBOARD_GEOMETRY = Object.freeze({
+  VIEWBOX_SIZE: 128,
+  CENTER: 64,
+  BOARD_RADIUS: 60,
+  DOUBLE_OUTER: 54,
+  DOUBLE_INNER: 47,
+  TRIPLE_OUTER: 34,
+  TRIPLE_INNER: 27,
+  OUTER_BULL: 10,
+  INNER_BULL: 5,
+  TOTAL_SECTORS: 20,
+  DEGREES_PER_SECTOR: 18,
+  HALF_SECTOR_DEG: 9,
+  TOP_ANGLE_OFFSET_DEG: -90
+});
+
+/**
+ * Cricket sector definitions by standard dartboard clockwise index from 12 o'clock (20).
+ * @type {ReadonlyArray<{index: number, color: string}>}
+ */
+const CRICKET_DARTBOARD_SECTORS = Object.freeze([
+  { index: 0, color: "#dc5648" },  // 20
+  { index: 2, color: "#dc5648" },  // 18
+  { index: 7, color: "#34a86e" },  // 15
+  { index: 9, color: "#34a86e" },  // 17
+  { index: 11, color: "#34a86e" }, // 19
+  { index: 13, color: "#34a86e" }  // 16
+]);
+
+/**
+ * Uniform Lucide-style line icon set (16px, 1.5px stroke, inherits currentColor).
+ * @type {Readonly<Record<string, string>>}
+ */
+const ICONS = Object.freeze({
+  bookOpen: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  arrowLeft: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>`,
+  history: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>`,
+  undo: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>`,
+  close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
+});
 
 /** @type {WakeLockSentinel|null} Active screen wake lock instance */
 let wakeLock = null;
@@ -122,8 +170,12 @@ const winTitle = document.getElementById("winTitle");
 const winSubtitle = document.getElementById("winSubtitle");
 /** @type {HTMLElement} Victory modal ranking list container */
 const winRanking = document.getElementById("winRanking");
-/** @type {HTMLElement} Victory modal close button */
+/** @type {HTMLElement} Victory modal board-review close button */
 const winClose = document.getElementById("winClose");
+/** @type {HTMLElement|null} Victory modal top-right dismiss button */
+const winDismiss = document.getElementById("winDismiss");
+/** @type {HTMLElement|null} Victory modal new game button */
+const winNewGame = document.getElementById("winNewGame");
 /** @type {HTMLElement|null} Rules modal backdrop container */
 const rulesModal = document.getElementById("rulesModal");
 /** @type {HTMLElement|null} Rules modal close button */
@@ -132,13 +184,12 @@ const rulesClose = document.getElementById("rulesClose");
 const rulesGotIt = document.getElementById("rulesGotIt");
 
 /**
- * Opens the rules modal and triggers haptic feedback.
+ * Opens the rules modal and triggers tactile feedback.
  * @returns {void}
  */
 function openRulesModal() {
   if (rulesModal) {
     rulesModal.classList.remove("hidden");
-    rulesModal.classList.add("flex");
     triggerHapticFeedback(VIBRATION_HIT_MS);
   }
 }
@@ -150,12 +201,48 @@ function openRulesModal() {
 function closeRulesModal() {
   if (rulesModal) {
     rulesModal.classList.add("hidden");
-    rulesModal.classList.remove("flex");
+  }
+}
+
+/**
+ * Closes the victory modal without resetting the finished board.
+ * @returns {void}
+ */
+function closeWinModal() {
+  if (winModal) {
+    winModal.classList.add("hidden");
   }
 }
 
 if (rulesClose) rulesClose.addEventListener("click", closeRulesModal);
 if (rulesGotIt) rulesGotIt.addEventListener("click", closeRulesModal);
+if (rulesModal) {
+  rulesModal.addEventListener("click", (event) => {
+    if (event.target === rulesModal) closeRulesModal();
+  });
+}
+
+if (winClose) winClose.addEventListener("click", closeWinModal);
+if (winDismiss) winDismiss.addEventListener("click", closeWinModal);
+if (winModal) {
+  winModal.addEventListener("click", (event) => {
+    if (event.target === winModal) closeWinModal();
+  });
+}
+if (winNewGame) {
+  winNewGame.addEventListener("click", () => {
+    releaseWakeLock();
+    closeWinModal();
+    renderStart();
+  });
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeRulesModal();
+    closeWinModal();
+  }
+});
 
 /**
  * @typedef {Object} Player
@@ -163,7 +250,7 @@ if (rulesGotIt) rulesGotIt.addEventListener("click", closeRulesModal);
  * @property {string} initials - Player initials (up to 3 uppercase characters).
  * @property {number} score - Current penalty score of the player.
  * @property {Record<number, number>} hits - Number of hits recorded per target number.
- * @property {number} zeros - Count of zero-point turns scored (clown).
+ * @property {number} zeros - Count of zero-point turns scored.
  * @property {number} doubles - Count of double-hit sequences scored.
  * @property {number} triples - Count of triple-hit sequences scored.
  */
@@ -200,7 +287,7 @@ if (rulesGotIt) rulesGotIt.addEventListener("click", closeRulesModal);
  * @property {LastHitTracker} lastHit - Tracker for consecutive hits to detect doubles and triples.
  */
 
-/** @type {GameState} Central reactive application state */
+/** @type {GameState} Central application state */
 const state = {
   players: [],
   history: [],
@@ -220,8 +307,9 @@ const state = {
  * @returns {Player} Newly instantiated player object.
  */
 function createPlayer(id, initials) {
+  /** @type {Record<number, number>} */
   const hits = {};
-  TARGET_NUMBERS.forEach(n => { hits[n] = 0; });
+  TARGET_NUMBERS.forEach(targetNum => { hits[targetNum] = 0; });
   return { id, initials, score: 0, hits, zeros: 0, doubles: 0, triples: 0 };
 }
 
@@ -251,7 +339,7 @@ function isClosed(player, targetNumber) {
  * @returns {boolean} True if all target numbers are closed.
  */
 function isComplete(player) {
-  return TARGET_NUMBERS.every(n => isClosed(player, n));
+  return TARGET_NUMBERS.every(targetNum => isClosed(player, targetNum));
 }
 
 /**
@@ -260,13 +348,9 @@ function isComplete(player) {
  * @returns {boolean} True if all players have closed this target number.
  */
 function isNumberDead(targetNumber) {
-  return state.players.length > 0 && state.players.every(p => isClosed(p, targetNumber));
+  return state.players.length > 0 && state.players.every(player => isClosed(player, targetNumber));
 }
 
-/**
- * Saves a snapshot of current game state onto the history stack for undo operations.
- * @returns {void}
- */
 /**
  * Saves a snapshot of current game state onto the history stack for undo operations.
  * @returns {void}
@@ -341,7 +425,7 @@ function addLog(message) {
 function applyShanghai(playerId, points, label) {
   if (!state.gameActive) return;
 
-  const player = state.players.find(p => p.id === playerId);
+  const player = state.players.find(candidate => candidate.id === playerId);
   if (!player) return;
 
   pushHistory();
@@ -349,6 +433,7 @@ function applyShanghai(playerId, points, label) {
   // Reset consecutive streak on Shanghai
   state.lastHit = { playerId, targetNumber: -1, count: 0 };
 
+  /** @type {string[]} */
   const targetNames = [];
   state.players.forEach(otherPlayer => {
     if (otherPlayer.id !== player.id) {
@@ -359,7 +444,7 @@ function applyShanghai(playerId, points, label) {
   });
 
   if (targetNames.length > 0) {
-    addLog(`${player.initials} ${label}: +${points} a ${targetNames.join(", ")}`);
+    addLog(`${player.initials} ${label} (+${points} à ${targetNames.join(", ")})`);
     triggerHapticFeedback(VIBRATION_PENALTY_PATTERN);
   }
 
@@ -368,13 +453,13 @@ function applyShanghai(playerId, points, label) {
 }
 
 /**
- * Handles a zero-point turn for a specific player (recorded as a clown turn 🤡).
+ * Handles a zero-point turn for a specific player.
  * @param {number} playerId - Identifier of the player scoring zero.
  * @returns {void}
  */
 function handleZero(playerId) {
   if (!state.gameActive) return;
-  const player = state.players.find(p => p.id === playerId);
+  const player = state.players.find(candidate => candidate.id === playerId);
   if (!player) return;
 
   pushHistory();
@@ -383,7 +468,7 @@ function handleZero(playerId) {
   state.lastHit = { playerId, targetNumber: TARGET_NUMBER_ZERO, count: 1 };
   state.flashCells.push({ playerId, num: TARGET_NUMBER_ZERO });
 
-  addLog(`${player.initials} fait un tour a 0 🤡`);
+  addLog(`${player.initials} tour à 0`);
   triggerHapticFeedback(VIBRATION_ZERO_PATTERN);
   renderGame();
 }
@@ -400,7 +485,7 @@ function handleHit(playerId, targetNumber) {
   if (!state.gameActive) return;
   if (isNumberDead(targetNumber)) return;
 
-  const player = state.players.find(p => p.id === playerId);
+  const player = state.players.find(candidate => candidate.id === playerId);
   if (!player) return;
 
   const wasComplete = isComplete(player);
@@ -411,9 +496,9 @@ function handleHit(playerId, targetNumber) {
   // Track doubles and triples sequence
   if (state.lastHit && state.lastHit.playerId === playerId && state.lastHit.targetNumber === targetNumber) {
     state.lastHit.count += 1;
-    if (state.lastHit.count === 2) {
+    if (state.lastHit.count === CONSECUTIVE_DOUBLE_COUNT) {
       player.doubles += 1;
-    } else if (state.lastHit.count === 3) {
+    } else if (state.lastHit.count === CONSECUTIVE_TRIPLE_COUNT) {
       player.doubles = Math.max(0, player.doubles - 1);
       player.triples += 1;
     }
@@ -432,16 +517,18 @@ function handleHit(playerId, targetNumber) {
     }
   } else {
     // Cut-throat rule: penalize opponents who have not closed this target
+    /** @type {string[]} */
     const targetNames = [];
     state.players.forEach(otherPlayer => {
       if (otherPlayer.id !== player.id && !isClosed(otherPlayer, targetNumber)) {
         otherPlayer.score += targetNumber;
         targetNames.push(otherPlayer.initials);
         state.flashCells.push({ playerId: otherPlayer.id, num: targetNumber });
+        state.flashScores.push(otherPlayer.id);
       }
     });
     if (targetNames.length > 0) {
-      addLog(`${player.initials} penalise ${targetNames.join(", ")} +${targetNumber}`);
+      addLog(`${player.initials} pénalise ${targetNames.join(", ")} (+${targetNumber})`);
       triggerHapticFeedback(VIBRATION_PENALTY_PATTERN);
     }
   }
@@ -449,6 +536,7 @@ function handleHit(playerId, targetNumber) {
   const nowComplete = isComplete(player);
   if (!wasComplete && nowComplete) {
     // House rule: completion penalty for all opponents who have not finished their grid
+    /** @type {string[]} */
     const unfinishedOpponents = [];
     state.players.forEach(otherPlayer => {
       if (otherPlayer.id !== player.id && !isComplete(otherPlayer)) {
@@ -458,7 +546,7 @@ function handleHit(playerId, targetNumber) {
       }
     });
     if (unfinishedOpponents.length > 0) {
-      addLog(`${player.initials} complete la grille: +${GRID_COMPLETION_BONUS_PENALTY} a ${unfinishedOpponents.join(", ")}`);
+      addLog(`${player.initials} ferme la grille (+${GRID_COMPLETION_BONUS_PENALTY} à ${unfinishedOpponents.join(", ")})`);
     }
   }
 
@@ -468,69 +556,172 @@ function handleHit(playerId, targetNumber) {
 
 /**
  * Checks if the game has ended by verifying if any player has completed all targets.
- * In Cut-throat Cricket, the winner is the player who completed all targets with the lowest score.
- * Displays final ranking with scores, zeros (🤡), doubles, and triples stats.
+ * In Cut-throat Cricket, the winner is the player with the lowest score once a grid is closed.
+ * Displays final ranking with scores, zeros, doubles, and triples stats.
  * @returns {void}
  */
 function checkVictory() {
-  const completedPlayers = state.players.filter(p => isComplete(p));
+  const completedPlayers = state.players.filter(player => isComplete(player));
   if (completedPlayers.length === 0) return;
 
   state.gameActive = false;
   releaseWakeLock();
   triggerHapticFeedback(VIBRATION_VICTORY_PATTERN);
 
-  const lowestScore = Math.min(...state.players.map(p => p.score));
-  const winners = state.players.filter(p => p.score === lowestScore);
+  const lowestScore = Math.min(...state.players.map(player => player.score));
+  const winners = state.players.filter(player => player.score === lowestScore);
   if (winners.length === 0) return;
 
-  const winnerNames = winners.map(p => p.initials).join(" & ");
+  const winnerNames = winners.map(player => player.initials).join(" & ");
   winTitle.textContent = winnerNames;
-  winSubtitle.textContent = `Score le plus bas: ${lowestScore} pts`;
+  winSubtitle.textContent = `Score le plus bas : ${lowestScore} pts`;
 
   const ranking = [...state.players].sort((playerA, playerB) => playerA.score - playerB.score);
   winRanking.innerHTML = ranking.map((player, index) => {
-    const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
+    const isWinner = player.score === lowestScore;
+    const zeroLabel = player.zeros <= 1 ? "zéro" : "zéros";
+    const doubleLabel = player.doubles <= 1 ? "double" : "doubles";
+    const tripleLabel = player.triples <= 1 ? "triple" : "triples";
     return `
-      <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="font-chakra font-bold text-amber-400 text-sm">${medal}</span>
-            <span class="font-chakra font-bold text-white text-base">${player.initials}</span>
+      <div class="ranking-card ${isWinner ? "is-winner" : ""}">
+        <div class="ranking-main">
+          <div class="ranking-identity">
+            <span class="ranking-rank">${index + 1}</span>
+            <span class="ranking-name">${player.initials}</span>
           </div>
-          <div class="font-chakra font-black text-emerald-400 text-lg">${player.score} <span class="text-xs font-normal text-slate-400">pts</span></div>
+          <div class="ranking-score">${player.score}<span class="ranking-unit">pts</span></div>
         </div>
-        <div class="flex items-center gap-2 text-xs font-chakra pt-2 border-t border-white/5 text-slate-300 flex-wrap">
-          <span class="inline-flex items-center gap-1 bg-rose-500/10 text-rose-300 px-2 py-0.5 rounded-md border border-rose-500/20">
-            🤡 ${player.zeros} ${player.zeros <= 1 ? "zéro" : "zéros"}
-          </span>
-          <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded-md border border-amber-500/20">
-            🎯 ${player.doubles} ${player.doubles <= 1 ? "double" : "doubles"}
-          </span>
-          <span class="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-500/20">
-            🔥 ${player.triples} ${player.triples <= 1 ? "triple" : "triples"}
-          </span>
+        <div class="ranking-stats">
+          <span class="ranking-stat-item"><span class="ranking-stat-value">${player.zeros}</span> ${zeroLabel}</span>
+          <span class="ranking-stat-item"><span class="ranking-stat-value">${player.doubles}</span> ${doubleLabel}</span>
+          <span class="ranking-stat-item"><span class="ranking-stat-value">${player.triples}</span> ${tripleLabel}</span>
         </div>
       </div>
     `;
   }).join("");
 
   winModal.classList.remove("hidden");
-  winModal.classList.add("flex");
 }
 
 /**
- * Generates the HTML string representing the 3 hit indicator dots for a target cell.
- * @param {number} hitCount - Number of registered hits (0 to 3).
- * @param {boolean} isCellClosed - Whether the cell is fully closed (3 hits).
- * @returns {string} HTML markup for hit dots.
+ * Converts polar coordinates (degrees, radius) to SVG Cartesian coordinates.
+ * @param {number} center - Center coordinate (cx and cy).
+ * @param {number} radius - Distance from center.
+ * @param {number} angleDeg - Angle in degrees.
+ * @returns {{x: number, y: number}} Cartesian coordinates rounded to 2 decimals.
  */
-function renderHitDots(hitCount, isCellClosed) {
-  return [0, 1, 2].map(dotIndex => {
-    const onClass = hitCount > dotIndex ? "on" : "";
-    const closedClass = onClass && isCellClosed ? "closed" : "";
-    return `<span class="hit-dot ${onClass} ${closedClass}"></span>`;
+function polarToCartesian(center, radius, angleDeg) {
+  const angleRad = (angleDeg * Math.PI) / 180;
+  return {
+    x: Number((center + radius * Math.cos(angleRad)).toFixed(2)),
+    y: Number((center + radius * Math.sin(angleRad)).toFixed(2))
+  };
+}
+
+/**
+ * Builds an SVG annular sector path between an inner and outer radius.
+ * @param {number} center - Center coordinate (cx and cy).
+ * @param {number} outerRadius - Outer arc radius.
+ * @param {number} innerRadius - Inner arc radius.
+ * @param {number} startDeg - Start angle in degrees.
+ * @param {number} endDeg - End angle in degrees.
+ * @returns {string} SVG path data string.
+ */
+function buildRingSectorPath(center, outerRadius, innerRadius, startDeg, endDeg) {
+  const outerStart = polarToCartesian(center, outerRadius, startDeg);
+  const outerEnd = polarToCartesian(center, outerRadius, endDeg);
+  const innerEnd = polarToCartesian(center, innerRadius, endDeg);
+  const innerStart = polarToCartesian(center, innerRadius, startDeg);
+  return [
+    `M ${outerStart.x} ${outerStart.y}`,
+    `A ${outerRadius} ${outerRadius} 0 0 1 ${outerEnd.x} ${outerEnd.y}`,
+    `L ${innerEnd.x} ${innerEnd.y}`,
+    `A ${innerRadius} ${innerRadius} 0 0 0 ${innerStart.x} ${innerStart.y}`,
+    "Z"
+  ].join(" ");
+}
+
+/**
+ * Generates a flat geometric SVG Cricket dartboard emblem highlighting sectors 15-20 and Bull.
+ * @returns {string} Inline SVG markup for the start screen emblem.
+ */
+function renderDartboardEmblem() {
+  const geo = DARTBOARD_GEOMETRY;
+  /** @type {string[]} */
+  const wireLines = [];
+
+  for (let sectorIdx = 0; sectorIdx < geo.TOTAL_SECTORS; sectorIdx += 1) {
+    const angle = geo.TOP_ANGLE_OFFSET_DEG + sectorIdx * geo.DEGREES_PER_SECTOR - geo.HALF_SECTOR_DEG;
+    const outerPt = polarToCartesian(geo.CENTER, geo.DOUBLE_OUTER, angle);
+    const innerPt = polarToCartesian(geo.CENTER, geo.OUTER_BULL, angle);
+    wireLines.push(`<line x1="${innerPt.x}" y1="${innerPt.y}" x2="${outerPt.x}" y2="${outerPt.y}" />`);
+  }
+
+  const highlightedSectors = CRICKET_DARTBOARD_SECTORS.map(sector => {
+    const centerAngle = geo.TOP_ANGLE_OFFSET_DEG + sector.index * geo.DEGREES_PER_SECTOR;
+    const startAngle = centerAngle - geo.HALF_SECTOR_DEG;
+    const endAngle = centerAngle + geo.HALF_SECTOR_DEG;
+    const doublePath = buildRingSectorPath(geo.CENTER, geo.DOUBLE_OUTER, geo.DOUBLE_INNER, startAngle, endAngle);
+    const triplePath = buildRingSectorPath(geo.CENTER, geo.TRIPLE_OUTER, geo.TRIPLE_INNER, startAngle, endAngle);
+    const bedPath = buildRingSectorPath(geo.CENTER, geo.DOUBLE_INNER, geo.OUTER_BULL, startAngle, endAngle);
+
+    return `
+      <path d="${bedPath}" fill="${sector.color}" fill-opacity="0.12" />
+      <path d="${doublePath}" fill="${sector.color}" />
+      <path d="${triplePath}" fill="${sector.color}" />
+    `;
   }).join("");
+
+  return `
+    <svg width="64" height="64" viewBox="0 0 ${geo.VIEWBOX_SIZE} ${geo.VIEWBOX_SIZE}" fill="none" aria-hidden="true">
+      <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.BOARD_RADIUS}" fill="#12110f" stroke="rgba(239,233,222,0.12)" stroke-width="1.5" />
+      <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.DOUBLE_OUTER}" fill="#161513" />
+      ${highlightedSectors}
+      <g stroke="rgba(239,233,222,0.12)" stroke-width="1">
+        ${wireLines.join("")}
+        <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.DOUBLE_OUTER}" fill="none" />
+        <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.DOUBLE_INNER}" fill="none" />
+        <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.TRIPLE_OUTER}" fill="none" />
+        <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.TRIPLE_INNER}" fill="none" />
+      </g>
+      <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.OUTER_BULL}" fill="#34a86e" stroke="#12110f" stroke-width="1.5" />
+      <circle cx="${geo.CENTER}" cy="${geo.CENTER}" r="${geo.INNER_BULL}" fill="#dc5648" />
+    </svg>
+  `;
+}
+
+/**
+ * Generates the authentic Cricket chalk mark SVG for a given hit count (0 to 3).
+ * 0 -> subtle alignment dot, 1 -> slash (/), 2 -> cross (X), 3 -> circled cross (closed).
+ * @param {number} hitCount - Number of registered hits (0 to 3).
+ * @returns {string} HTML/SVG markup for the target cell mark.
+ */
+function renderCricketMark(hitCount) {
+  if (hitCount <= 0) {
+    return `<span class="cricket-mark-empty" aria-hidden="true"></span>`;
+  }
+  if (hitCount === 1) {
+    return `
+      <svg class="cricket-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="6" y1="18" x2="18" y2="6" />
+      </svg>
+    `;
+  }
+  if (hitCount === 2) {
+    return `
+      <svg class="cricket-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="6" y1="18" x2="18" y2="6" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    `;
+  }
+  return `
+    <svg class="cricket-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <line x1="7.5" y1="16.5" x2="16.5" y2="7.5" />
+      <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" />
+    </svg>
+  `;
 }
 
 /**
@@ -541,33 +732,45 @@ function renderStart() {
   state.gameActive = false;
 
   app.innerHTML = `
-    <div class="mx-auto max-w-xl">
-      <div class="panel rounded-3xl p-6 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="app-title text-2xl sm:text-3xl text-white">Cricket Cut-throat</div>
-            <p class="mt-1 text-xs sm:text-sm text-slate-400">Compteur de score pour fléchettes</p>
-          </div>
-          <div class="hidden sm:block rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs font-chakra font-bold uppercase tracking-widest text-emerald-400">Cut-throat Pro</div>
-        </div>
-
-        <div class="mt-8 space-y-5">
-          <div>
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="step-tag">Joueurs</div>
-                <label class="mt-2 block text-xs uppercase tracking-wider font-semibold text-slate-400">Initiales des participants</label>
-              </div>
-              <button id="rulesBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-chakra font-bold text-slate-300 hover:text-white border border-white/10 transition-all active:scale-95">
-                <span>📖</span> Règles du jeu
-              </button>
+    <div class="start-layout">
+      <section class="panel start-panel">
+        <header class="start-header">
+          <div class="start-brand">
+            <div class="dartboard-emblem">${renderDartboardEmblem()}</div>
+            <div>
+              <h1 class="page-title">Cricket Cut-throat</h1>
+              <p class="page-subtitle">Compteur de score pour fléchettes</p>
             </div>
-            <div id="playerInputsList" class="mt-3 space-y-3"></div>
           </div>
+        </header>
+
+        <div class="setup-section">
+          <div class="section-header-row">
+            <span class="section-label">Joueurs</span>
+            <span class="meta-label">3 lettres max</span>
+          </div>
+          <div id="playerInputsList" class="player-inputs-list"></div>
         </div>
 
-        <button id="startBtn" class="mt-8 w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-4 text-base sm:text-lg font-chakra font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all">Démarrer la partie</button>
-      </div>
+        <div class="setup-actions">
+          <button id="startBtn" type="button" class="btn btn-primary btn-block">Démarrer la partie</button>
+        </div>
+
+        <footer class="setup-footer">
+          <div class="marks-inline-hint">
+            <span>Cibles 15–20 et Bull</span>
+            <span class="marks-inline-glyphs" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="18" x2="18" y2="6"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="18" x2="18" y2="6"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              <svg class="is-accent" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="7.5" y1="16.5" x2="16.5" y2="7.5"/><line x1="7.5" y1="7.5" x2="16.5" y2="16.5"/></svg>
+            </span>
+          </div>
+          <button id="rulesBtn" type="button" class="btn btn-ghost">
+            ${ICONS.bookOpen}
+            <span>Règles</span>
+          </button>
+        </footer>
+      </section>
     </div>
   `;
 
@@ -579,20 +782,26 @@ function renderStart() {
   }
 
   /**
-   * Refreshes placeholders and button visibility for all player rows.
+   * Refreshes row indices, placeholders, and remove button visibility for all player rows.
    * @returns {void}
    */
   function refreshInputPlaceholders() {
     const rows = Array.from(playerInputsList.querySelectorAll(".player-input-row"));
     rows.forEach((row, index) => {
       const input = row.querySelector("input");
+      const indexLabel = row.querySelector(".input-index");
       const removeBtn = row.querySelector(".player-remove-btn");
+      const isTrailingOptional = rows.length > MIN_REQUIRED_PLAYERS && index === rows.length - 1 && input && input.value.trim().length === 0;
+
+      if (indexLabel) {
+        indexLabel.textContent = String(index + 1);
+      }
       if (input) {
-        input.placeholder = `Joueur ${index + 1} (3 lettres)`;
+        input.placeholder = isTrailingOptional ? "Ajouter un joueur" : `Joueur ${index + 1}`;
         input.dataset.index = String(index);
       }
       if (removeBtn) {
-        removeBtn.style.display = rows.length > MIN_REQUIRED_PLAYERS ? "flex" : "none";
+        removeBtn.style.display = rows.length > MIN_REQUIRED_PLAYERS ? "inline-flex" : "none";
       }
     });
   }
@@ -604,20 +813,26 @@ function renderStart() {
    */
   function createInputRow(initialValue = "") {
     const row = document.createElement("div");
-    row.className = "player-input-row w-full";
+    row.className = "player-input-row";
+
+    const indexLabel = document.createElement("span");
+    indexLabel.className = "input-index";
+    indexLabel.setAttribute("aria-hidden", "true");
 
     const input = document.createElement("input");
     input.type = "text";
     input.maxLength = MAX_INITIALS_LENGTH;
     input.value = initialValue;
-    input.className = "input-shell flex-1 min-w-0 rounded-2xl px-4 py-3 text-lg uppercase tracking-widest text-white";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.className = "input-shell";
 
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "player-remove-btn";
     removeBtn.title = "Supprimer ce joueur";
     removeBtn.setAttribute("aria-label", "Supprimer le joueur");
-    removeBtn.textContent = "×";
+    removeBtn.innerHTML = ICONS.close;
 
     removeBtn.addEventListener("click", () => {
       const currentRows = playerInputsList.querySelectorAll(".player-input-row");
@@ -628,14 +843,15 @@ function renderStart() {
       }
     });
 
+    row.appendChild(indexLabel);
     row.appendChild(input);
     row.appendChild(removeBtn);
     return row;
   }
 
   /**
-   * Ensures that a single trailing empty input is available when the last input has content,
-   * and trims excess empty inputs if deleted.
+   * Ensures a single trailing empty input is available when the last input has content,
+   * and trims excess trailing empty inputs when cleared.
    * @returns {void}
    */
   function ensureTrailingEmptyInput() {
@@ -656,13 +872,11 @@ function renderStart() {
     }
   }
 
-  // Populate initial rows
-  for (let i = 0; i < INITIAL_PLAYER_INPUT_COUNT; i += 1) {
+  for (let rowIndex = 0; rowIndex < INITIAL_PLAYER_INPUT_COUNT; rowIndex += 1) {
     playerInputsList.appendChild(createInputRow());
   }
   refreshInputPlaceholders();
 
-  // Listen to input changes
   playerInputsList.addEventListener("input", (event) => {
     const target = event.target;
     if (target instanceof HTMLInputElement) {
@@ -671,7 +885,6 @@ function renderStart() {
     }
   });
 
-  // Handle Enter key for fast keyboard input
   playerInputsList.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -688,7 +901,6 @@ function renderStart() {
     }
   });
 
-  // Start game click handler
   startBtn.addEventListener("click", () => {
     const inputs = Array.from(playerInputsList.querySelectorAll("input"));
     const enteredInitials = inputs
@@ -697,10 +909,12 @@ function renderStart() {
 
     let finalInitials = enteredInitials;
     if (finalInitials.length < MIN_REQUIRED_PLAYERS) {
-      finalInitials = inputs.map((input, idx) => {
-        const val = input.value.trim().toUpperCase().slice(0, MAX_INITIALS_LENGTH);
-        return val || `J${idx + 1}`;
-      }).slice(0, Math.max(MIN_REQUIRED_PLAYERS, inputs.length > MIN_REQUIRED_PLAYERS ? inputs.length - 1 : inputs.length));
+      finalInitials = inputs
+        .map((input, idx) => {
+          const val = input.value.trim().toUpperCase().slice(0, MAX_INITIALS_LENGTH);
+          return val || `J${idx + 1}`;
+        })
+        .slice(0, Math.max(MIN_REQUIRED_PLAYERS, inputs.length > MIN_REQUIRED_PLAYERS ? inputs.length - 1 : inputs.length));
 
       while (finalInitials.length < MIN_REQUIRED_PLAYERS) {
         finalInitials.push(`J${finalInitials.length + 1}`);
@@ -726,29 +940,38 @@ function renderGame() {
   const playerCount = state.players.length;
   const gridStyle = `grid-template-columns: ${GRID_TARGET_COLUMN_WIDTH} repeat(${playerCount}, minmax(${GRID_PLAYER_COLUMN_MIN_WIDTH}, 1fr));`;
 
-  const headers = state.players.map(p => `
-    <div class="score-card text-center">
-      <div class="player-initials" title="${p.initials}">${p.initials}</div>
-      <div class="text-2xl font-black text-amber-200 score-value" data-score="${p.id}">${p.score}</div>
-      <div class="mt-3 space-y-2">
-        <button class="shanghai-btn" data-shanghai="${SHANGHAI_POINTS_STANDARD}" data-player="${p.id}">
-          <span>SHA</span>
-          <span>+${SHANGHAI_POINTS_STANDARD}</span>
-        </button>
-        <button class="shanghai-btn shanghai-alt" data-shanghai="${SHANGHAI_POINTS_ALT}" data-player="${p.id}">
-          <span>SHA</span>
-          <span class="shanghai-break">DEC <span class="shanghai-num">+${SHANGHAI_POINTS_ALT}</span></span>
-        </button>
-      </div>
-    </div>
-  `).join("");
+  const hasScoreDifference = state.players.some(player => player.score > 0);
+  const lowestScore = Math.min(...state.players.map(player => player.score));
 
-  const rows = TARGET_NUMBERS.map(num => {
-    const dead = isNumberDead(num);
-    const playerCells = state.players.map(p => {
-      const hit = p.hits[num];
-      const closed = hit >= HITS_TO_CLOSE;
-      const shouldFlash = state.flashCells.some(flash => flash.playerId === p.id && flash.num === num);
+  const headers = state.players.map(player => {
+    const isLeader = hasScoreDifference && player.score === lowestScore;
+    return `
+      <div class="score-card ${isLeader ? "is-leader" : ""}">
+        <div class="player-header-top">
+          ${isLeader ? `<span class="leader-dot" aria-hidden="true"></span>` : ""}
+          <span class="player-initials" title="${player.initials}">${player.initials}</span>
+        </div>
+        <div class="score-value" data-score="${player.id}">${player.score}</div>
+        <div class="shanghai-stack">
+          <button type="button" class="shanghai-btn" data-shanghai="${SHANGHAI_POINTS_STANDARD}" data-player="${player.id}" aria-label="${player.initials} Shanghai +${SHANGHAI_POINTS_STANDARD}">
+            <span>SHA</span>
+            <span>+${SHANGHAI_POINTS_STANDARD}</span>
+          </button>
+          <button type="button" class="shanghai-btn shanghai-alt" data-shanghai="${SHANGHAI_POINTS_ALT}" data-player="${player.id}" aria-label="${player.initials} Shanghai décalé +${SHANGHAI_POINTS_ALT}">
+            <span>DÉC</span>
+            <span>+${SHANGHAI_POINTS_ALT}</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const rows = TARGET_NUMBERS.map(targetNum => {
+    const dead = isNumberDead(targetNum);
+    const playerCells = state.players.map(player => {
+      const hitCount = player.hits[targetNum];
+      const closed = hitCount >= HITS_TO_CLOSE;
+      const shouldFlash = state.flashCells.some(flash => flash.playerId === player.id && flash.num === targetNum);
       const cellClass = [
         "hit-cell",
         closed ? "closed" : "",
@@ -757,8 +980,8 @@ function renderGame() {
       ].filter(Boolean).join(" ");
 
       return `
-        <button class="${cellClass}" data-player="${p.id}" data-number="${num}" aria-label="${p.initials} ${TARGET_LABELS[num]}">
-          ${renderHitDots(hit, closed)}
+        <button type="button" class="${cellClass}" data-player="${player.id}" data-number="${targetNum}" ${dead ? "disabled" : ""} aria-label="${player.initials} ${TARGET_LABELS[targetNum]} (${hitCount}/${HITS_TO_CLOSE})">
+          ${renderCricketMark(hitCount)}
         </button>
       `;
     }).join("");
@@ -767,14 +990,14 @@ function renderGame() {
 
     return `
       <div class="sticky-col">
-        <div class="${pillClass}">${TARGET_LABELS[num]}</div>
+        <div class="${pillClass}">${TARGET_LABELS[targetNum]}</div>
       </div>
       ${playerCells}
     `;
   }).join("");
 
-  const zeroRowPlayerCells = state.players.map(p => {
-    const shouldFlash = state.flashCells.some(flash => flash.playerId === p.id && flash.num === TARGET_NUMBER_ZERO);
+  const zeroRowPlayerCells = state.players.map(player => {
+    const shouldFlash = state.flashCells.some(flash => flash.playerId === player.id && flash.num === TARGET_NUMBER_ZERO);
     const cellClass = [
       "hit-cell",
       "zero-cell",
@@ -782,9 +1005,9 @@ function renderGame() {
     ].filter(Boolean).join(" ");
 
     return `
-      <button class="${cellClass}" data-player="${p.id}" data-zero="true" aria-label="${p.initials} Tour a zero (0 point)">
-        <span class="zero-emoji">🤡</span>
-        ${p.zeros > 0 ? `<span class="zero-badge font-chakra">${p.zeros}</span>` : ""}
+      <button type="button" class="${cellClass}" data-player="${player.id}" data-zero="true" aria-label="${player.initials} Tour à zéro (${player.zeros})">
+        <span class="zero-emoji" aria-hidden="true">🤡</span>
+        ${player.zeros > 0 ? `<span class="zero-badge">${player.zeros}</span>` : ""}
       </button>
     `;
   }).join("");
@@ -796,44 +1019,63 @@ function renderGame() {
     ${zeroRowPlayerCells}
   `;
 
+  const canUndo = state.history.length > 0;
+
   app.innerHTML = `
-    <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <button id="newGameBtn" class="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2 text-xs font-chakra uppercase font-bold text-slate-300 hover:bg-white/10 hover:text-white active:scale-95 transition-all">Nouvelle partie</button>
-          <button id="gameRulesBtn" class="rounded-xl bg-white/5 border border-white/10 px-2.5 py-2 text-xs font-chakra font-bold text-slate-300 hover:bg-white/10 hover:text-white active:scale-95 transition-all" title="Règles du jeu">📖</button>
+    <div class="game-layout">
+      <header class="top-bar">
+        <div class="top-bar-group">
+          <button id="newGameBtn" type="button" class="btn btn-ghost">
+            ${ICONS.arrowLeft}
+            <span>Nouvelle partie</span>
+          </button>
+          <button id="gameRulesBtn" type="button" class="icon-btn" title="Règles du jeu" aria-label="Règles du jeu">
+            ${ICONS.bookOpen}
+          </button>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="historyBtn" class="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2 text-xs font-chakra uppercase font-bold text-slate-300 hover:bg-white/10 hover:text-white active:scale-95 transition-all">Historique</button>
-          <button id="undoBtn" class="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-chakra uppercase font-bold text-slate-950 shadow-md shadow-amber-400/20 hover:brightness-110 active:scale-95 transition-all">Annuler</button>
+        <div class="top-bar-group">
+          <button id="historyBtn" type="button" class="btn btn-ghost ${state.showHistory ? "is-active" : ""}" aria-expanded="${state.showHistory}">
+            ${ICONS.history}
+            <span class="btn-label-optional">Historique</span>
+          </button>
+          <button id="undoBtn" type="button" class="btn btn-secondary" ${canUndo ? "" : "disabled"}>
+            ${ICONS.undo}
+            <span>Annuler</span>
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div class="panel rounded-3xl p-4 shadow-xl ${state.showHistory ? "" : "hidden"}" id="historyPanel">
-        <div class="flex items-center justify-between">
-          <div class="text-xs uppercase tracking-widest text-slate-400">Derniers coups</div>
-          <button id="historyToggleBtn" class="history-toggle">${state.showAllHistory ? "Voir moins" : "Tout afficher"}</button>
+      <section class="panel history-panel ${state.showHistory ? "" : "hidden"}" id="historyPanel" aria-label="Historique des coups">
+        <div class="history-header">
+          <span class="meta-label">Derniers coups</span>
+          ${state.actionLog.length > MAX_CONDENSED_HISTORY_COUNT
+            ? `<button id="historyToggleBtn" type="button" class="history-toggle">${state.showAllHistory ? "Réduire" : "Tout afficher"}</button>`
+            : ""}
         </div>
-        <div class="mt-3 space-y-2 max-h-60 overflow-y-auto pr-1">
-          ${state.actionLog.length === 0 ? "<div class=\"text-sm text-slate-400\">Aucune action pour le moment.</div>" : visibleHistory.map(entry => `
-            <div class="history-row">
-              <div class="history-time">${entry.time}</div>
-              <div class="history-text">${entry.message}</div>
-            </div>
-          `).join("")}
+        <div class="history-list">
+          ${state.actionLog.length === 0
+            ? `<div class="history-empty">Aucun coup enregistré</div>`
+            : visibleHistory.map(entry => `
+              <div class="history-row">
+                <span class="history-time">${entry.time}</span>
+                <span class="history-text">${entry.message}</span>
+              </div>
+            `).join("")}
         </div>
-      </div>
+      </section>
 
-      <div class="panel rounded-3xl p-4 shadow-xl">
+      <section class="panel board-panel" aria-label="Tableau de score">
         <div class="board-scroll-container">
           <div class="board-grid" style="${gridStyle}">
-            <div class="sticky-col header-corner"></div>
+            <div class="sticky-col header-corner">
+              <span class="corner-label">Cible</span>
+            </div>
             ${headers}
             ${rows}
             ${zeroRow}
           </div>
         </div>
-      </div>
+      </section>
     </div>
   `;
 
@@ -845,8 +1087,7 @@ function renderGame() {
 
   document.getElementById("newGameBtn").addEventListener("click", () => {
     releaseWakeLock();
-    winModal.classList.add("hidden");
-    winModal.classList.remove("flex");
+    closeWinModal();
     renderStart();
   });
 
@@ -870,33 +1111,33 @@ function renderGame() {
     });
   }
 
-  app.querySelectorAll("button[data-player]").forEach(btn => {
-    if (btn.dataset.number) {
-      btn.addEventListener("click", () => {
-        const playerId = Number(btn.dataset.player);
-        const num = Number(btn.dataset.number);
-        handleHit(playerId, num);
+  app.querySelectorAll("button[data-player]").forEach(button => {
+    if (button.dataset.number) {
+      button.addEventListener("click", () => {
+        const playerId = Number(button.dataset.player);
+        const targetNumber = Number(button.dataset.number);
+        handleHit(playerId, targetNumber);
       });
-    } else if (btn.dataset.zero) {
-      btn.addEventListener("click", () => {
-        const playerId = Number(btn.dataset.player);
+    } else if (button.dataset.zero) {
+      button.addEventListener("click", () => {
+        const playerId = Number(button.dataset.player);
         handleZero(playerId);
       });
     }
   });
 
-  app.querySelectorAll("button[data-shanghai]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const playerId = Number(btn.dataset.player);
-      const points = Number(btn.dataset.shanghai);
-      const label = points === SHANGHAI_POINTS_STANDARD ? "Shangai" : "Shangai decale";
+  app.querySelectorAll("button[data-shanghai]").forEach(button => {
+    button.addEventListener("click", () => {
+      const playerId = Number(button.dataset.player);
+      const points = Number(button.dataset.shanghai);
+      const label = points === SHANGHAI_POINTS_STANDARD ? "Shanghai" : "Shanghai décalé";
       applyShanghai(playerId, points, label);
     });
   });
 
   if (state.flashScores.length > 0) {
-    state.flashScores.forEach(id => {
-      const target = app.querySelector(`.score-value[data-score="${id}"]`);
+    state.flashScores.forEach(playerId => {
+      const target = app.querySelector(`.score-value[data-score="${playerId}"]`);
       if (target) target.classList.add("score-flash");
     });
     setTimeout(() => {
@@ -913,11 +1154,6 @@ function renderGame() {
   }
 }
 
-winClose.addEventListener("click", () => {
-  winModal.classList.add("hidden");
-  winModal.classList.remove("flex");
-});
-
 /**
  * Registers the PWA Service Worker for offline support.
  * @returns {void}
@@ -933,4 +1169,3 @@ function registerServiceWorker() {
 // Register service worker and boot start screen
 registerServiceWorker();
 renderStart();
-

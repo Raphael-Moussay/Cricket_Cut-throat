@@ -3,7 +3,7 @@
  * Provides offline capabilities and instant loading.
  */
 
-const CACHE_NAME = "cricket-cutthroat-v3";
+const CACHE_NAME = "cricket-cutthroat-v4";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

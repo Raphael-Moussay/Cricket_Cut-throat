@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Cricket Cut-throat — Pro</title>
-  <meta name="theme-color" content="#090b10" />
+  <title>Cricket Cut-throat</title>
+  <meta name="theme-color" content="#161513" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -12,125 +12,148 @@
   <link rel="apple-touch-icon" href="icons/icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="app.css" />
 </head>
-<body class="min-h-screen bg-[#090b10] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
-  <div id="app" class="max-w-5xl mx-auto p-3 sm:p-4"></div>
+<body>
+  <main id="app" class="app-shell"></main>
 
-  <div id="winModal" class="fixed inset-0 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 z-50">
-    <div class="modal-panel w-full max-w-md rounded-3xl p-6 shadow-2xl border border-white/10 text-white">
-      <div class="text-center">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 text-amber-300 text-xs uppercase font-bold tracking-widest border border-amber-400/20">
-          🏆 Victoire
+  <!-- Victory Modal -->
+  <div id="winModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-panel modal-panel--compact">
+      <div class="modal-header">
+        <div>
+          <p class="meta-label">Fin de partie</p>
+          <h2 id="winTitle" class="modal-title modal-title--hero"></h2>
+          <p id="winSubtitle" class="modal-subtitle"></p>
         </div>
-        <div id="winTitle" class="mt-3 text-3xl font-black tracking-tight text-white font-chakra"></div>
-        <div id="winSubtitle" class="mt-1 text-sm text-slate-400 font-medium"></div>
-        
-        <div class="mt-6">
-          <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 text-left">Classement Final</div>
-          <div id="winRanking" class="space-y-2"></div>
+        <button id="winDismiss" type="button" class="icon-btn" aria-label="Fermer le bilan">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-section">
+        <div class="ranking-header">
+          <span class="meta-label">Classement</span>
+          <span class="meta-label">Points</span>
         </div>
-        
-        <button id="winClose" class="mt-6 w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-3.5 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all">Rejouer une partie</button>
+        <div id="winRanking" class="ranking-list"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="winNewGame" type="button" class="btn btn-primary btn-block">Nouvelle partie</button>
+        <button id="winClose" type="button" class="btn btn-secondary btn-block">Revoir le plateau</button>
       </div>
     </div>
   </div>
 
   <!-- Rules Modal -->
-  <div id="rulesModal" class="fixed inset-0 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4 z-50">
-    <div class="modal-panel w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-5 sm:p-7 shadow-2xl border border-white/10 text-white custom-scrollbar">
-      <div class="flex items-center justify-between border-b border-white/10 pb-4">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl">🎯</span>
-          <div>
-            <h2 class="text-xl sm:text-2xl font-black font-chakra tracking-wide text-white">RÈGLES DU JEU</h2>
-            <p class="text-xs text-emerald-400 font-medium">Cricket Cut-throat & Pénalités</p>
-          </div>
+  <div id="rulesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rulesHeading">
+    <div class="modal-panel modal-panel--scroll">
+      <div class="modal-header modal-header--divided">
+        <div>
+          <h2 id="rulesHeading" class="modal-title">Règles du jeu</h2>
+          <p class="modal-subtitle">Cricket Cut-throat et pénalités</p>
         </div>
-        <button id="rulesClose" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" aria-label="Fermer les règles">
-          ✕
+        <button id="rulesClose" type="button" class="icon-btn" aria-label="Fermer les règles">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
         </button>
       </div>
 
-      <div class="mt-5 space-y-4 text-sm text-slate-300">
-        <!-- Goal -->
-        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-          <div class="flex items-center gap-2 font-chakra font-bold text-amber-400 text-sm uppercase tracking-wide">
-            <span>🏆</span> But du jeu (Cut-throat)
-          </div>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Avoir <strong class="text-white">fermé toutes les cibles</strong> (15 à 20 + Bull au centre) tout en ayant le <strong class="text-emerald-400">score de points le plus bas</strong>.
+      <div class="rules-list">
+        <section class="rule-card">
+          <h3 class="rule-title">Objectif</h3>
+          <p class="rule-body">
+            Fermer toutes les cibles (15 à 20 et le Bull) tout en gardant le score de points le plus bas.
           </p>
-        </div>
+        </section>
 
-        <!-- How to close -->
-        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-          <div class="flex items-center gap-2 font-chakra font-bold text-emerald-400 text-sm uppercase tracking-wide">
-            <span>🎯</span> Fermeture des Cibles
-          </div>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Chaque cible (15, 16, 17, 18, 19, 20 et Bull au centre de la cible) doit être touchée <strong class="text-white">3 fois</strong> :
+        <section class="rule-card">
+          <h3 class="rule-title">Fermeture des cibles</h3>
+          <p class="rule-body">
+            Chaque cible doit être touchée 3 fois pour être fermée. Le Bull extérieur compte pour 1 touche (25 pts) et le centre rouge pour 2 touches (50 pts).
           </p>
-          <ul class="text-xs text-slate-400 space-y-1 pl-3 border-l-2 border-emerald-500/40">
-            <li><strong class="text-slate-200">Simple</strong> = 1 touche (⨀)</li>
-            <li><strong class="text-slate-200">Double</strong> = 2 touches (⨁)</li>
-            <li><strong class="text-slate-200">Triple</strong> = 3 touches (⨂ fermé !)</li>
-            <li><strong class="text-slate-200">Bull (Centre)</strong> = Demi-bulle extérieure (1 touche / 25 pts), Bulle centrale rouge (2 touches / 50 pts)</li>
-          </ul>
-        </div>
+          <div class="marks-legend" aria-label="Légende des marques Cricket">
+            <div class="marks-legend-item">
+              <span class="mark-preview" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <line x1="6" y1="18" x2="18" y2="6" />
+                </svg>
+              </span>
+              <span class="marks-legend-label">1 touche</span>
+              <span class="marks-legend-meta">Simple</span>
+            </div>
+            <div class="marks-legend-item">
+              <span class="mark-preview" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <line x1="6" y1="18" x2="18" y2="6" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </span>
+              <span class="marks-legend-label">2 touches</span>
+              <span class="marks-legend-meta">Double</span>
+            </div>
+            <div class="marks-legend-item">
+              <span class="mark-preview mark-preview--closed" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <line x1="7.5" y1="16.5" x2="16.5" y2="7.5" />
+                  <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" />
+                </svg>
+              </span>
+              <span class="marks-legend-label">3 touches</span>
+              <span class="marks-legend-meta">Fermé</span>
+            </div>
+          </div>
+        </section>
 
-        <!-- Cut-throat mechanic -->
-        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-          <div class="flex items-center gap-2 font-chakra font-bold text-rose-400 text-sm uppercase tracking-wide">
-            <span>⚔️</span> La Règle Cut-throat (Pénalités)
-          </div>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Dès que vous avez <strong class="text-white">fermé un numéro</strong>, toute nouvelle touche sur ce numéro <strong class="text-rose-400">donne ses points de pénalité</strong> à tous les adversaires qui ne l'ont pas encore fermé !
+        <section class="rule-card">
+          <h3 class="rule-title">Pénalités Cut-throat</h3>
+          <p class="rule-body">
+            Une fois un numéro fermé, chaque touche supplémentaire ajoute sa valeur en points de pénalité à tous les adversaires qui ne l'ont pas encore fermé. Compléter toute la grille inflige également +50 pts aux adversaires n'ayant pas terminé.
           </p>
-        </div>
+        </section>
 
-        <!-- Shanghai -->
-        <div class="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 space-y-2">
-          <div class="flex items-center gap-2 font-chakra font-bold text-amber-300 text-sm uppercase tracking-wide">
-            <span>⚡</span> Shanghai (+50 pts)
+        <section class="rule-card">
+          <div class="rule-title-row">
+            <h3 class="rule-title">Shanghai</h3>
+            <span class="rule-figure">+50 pts</span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Réalisé lorsqu'un joueur place ses 3 fléchettes sur le <strong class="text-white">même numéro</strong> avec un <strong class="text-amber-400">Simple</strong>, un <strong class="text-amber-400">Double</strong> et un <strong class="text-amber-400">Triple</strong>.
-            <br>👉 Inflige immédiatement <strong class="text-amber-300">+50 points de pénalité</strong> à tous les adversaires.
+          <p class="rule-body">
+            Réalisé en touchant un Simple, un Double et un Triple sur le même numéro au cours d'une volée. Inflige +50 pts à tous les adversaires.
           </p>
-        </div>
+        </section>
 
-        <!-- Shanghai décalé -->
-        <div class="p-4 rounded-2xl bg-teal-500/5 border border-teal-500/20 space-y-2">
-          <div class="flex items-center gap-2 font-chakra font-bold text-teal-300 text-sm uppercase tracking-wide">
-            <span>🔄</span> Shanghai Décalé (+25 pts)
+        <section class="rule-card">
+          <div class="rule-title-row">
+            <h3 class="rule-title">Shanghai décalé</h3>
+            <span class="rule-figure">+25 pts</span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Réalisé en plaçant un <strong class="text-teal-400">Simple</strong>, un <strong class="text-teal-400">Double</strong> et un <strong class="text-teal-400">Triple</strong>, mais répartis sur <strong class="text-white">3 numéros décalés régulièrement</strong> (ex: 3 numéros consécutifs côte à côte, ou séparés d'un intervalle fixe).
-            <br>👉 Inflige immédiatement <strong class="text-teal-300">+25 points de pénalité</strong> à tous les adversaires.
+          <p class="rule-body">
+            Réalisé en plaçant un Simple, un Double et un Triple sur 3 numéros espacés régulièrement (consécutifs ou à intervalle fixe). Inflige +25 pts à tous les adversaires.
           </p>
-        </div>
+        </section>
 
-        <!-- Clown zero -->
-        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-          <div class="flex items-center gap-2 font-chakra font-bold text-purple-400 text-sm uppercase tracking-wide">
-            <span>🤡</span> La Case Zéro
-          </div>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Si un joueur ne touche aucune cible valide durant son tour, appuyez sur sa case <strong class="text-white">0 🤡</strong> pour enregistrer son tour à blanc dans l'historique et compter les clowns pour le bilan final !
+        <section class="rule-card">
+          <h3 class="rule-title">Case zéro</h3>
+          <p class="rule-body">
+            Si un joueur ne touche aucune cible valide sur son tour, appuyez sur sa case 0 pour enregistrer son tour blanc dans l'historique et le bilan final.
           </p>
-        </div>
+        </section>
       </div>
 
-      <button id="rulesGotIt" class="mt-6 w-full rounded-2xl bg-white/10 hover:bg-white/15 px-4 py-3.5 text-sm font-chakra font-bold uppercase tracking-wider text-white border border-white/10 transition-all">
-        Compris, retour au jeu
-      </button>
+      <div class="modal-footer">
+        <button id="rulesGotIt" type="button" class="btn btn-primary btn-block">Compris</button>
+      </div>
     </div>
   </div>
 
   <script src="app.js" defer></script>
 </body>
 </html>
-
