@@ -445,6 +445,9 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.game-layout.is-entering {
   animation: surfaceEnter var(--dur-enter) var(--ease-out);
 }
 
@@ -468,6 +471,9 @@ input:focus-visible {
 
 .history-panel {
   padding: 16px;
+}
+
+.history-panel.is-entering {
   animation: rowEnter var(--dur-mid) var(--ease-out);
 }
 

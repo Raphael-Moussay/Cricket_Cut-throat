@@ -400,7 +400,7 @@ function startGame(initialsList) {
   state.lastHit = { playerId: null, targetNumber: null, count: 0 };
   requestWakeLock();
   triggerHapticFeedback(VIBRATION_CLOSE_PATTERN);
-  renderGame();
+  renderGame({ animateLayout: true });
 }
 
 /**
@@ -927,9 +927,11 @@ function renderStart() {
 
 /**
  * Renders the main scoreboard screen with frozen target column and horizontal scrolling.
+ * @param {{animateLayout?: boolean, animateHistory?: boolean}} [options={}] - Optional one-shot entrance animation flags.
  * @returns {void}
  */
-function renderGame() {
+function renderGame(options = {}) {
+  const { animateLayout = false, animateHistory = false } = options;
   const previousScrollContainer = app.querySelector(".board-scroll-container");
   const previousScrollLeft = previousScrollContainer ? previousScrollContainer.scrollLeft : 0;
 
@@ -1022,7 +1024,7 @@ function renderGame() {
   const canUndo = state.history.length > 0;
 
   app.innerHTML = `
-    <div class="game-layout">
+    <div class="game-layout ${animateLayout ? "is-entering" : ""}">
       <header class="top-bar">
         <div class="top-bar-group">
           <button id="newGameBtn" type="button" class="btn btn-ghost">
@@ -1045,7 +1047,7 @@ function renderGame() {
         </div>
       </header>
 
-      <section class="panel history-panel ${state.showHistory ? "" : "hidden"}" id="historyPanel" aria-label="Historique des coups">
+      <section class="panel history-panel ${state.showHistory ? "" : "hidden"} ${animateHistory ? "is-entering" : ""}" id="historyPanel" aria-label="Historique des coups">
         <div class="history-header">
           <span class="meta-label">Derniers coups</span>
           ${state.actionLog.length > MAX_CONDENSED_HISTORY_COUNT
@@ -1100,7 +1102,7 @@ function renderGame() {
 
   document.getElementById("historyBtn").addEventListener("click", () => {
     state.showHistory = !state.showHistory;
-    renderGame();
+    renderGame({ animateHistory: state.showHistory });
   });
 
   const historyToggle = document.getElementById("historyToggleBtn");
