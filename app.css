@@ -794,7 +794,7 @@ input:focus-visible {
   background-color: rgba(239, 233, 222, 0.16);
 }
 
-/* Zero (Jester) Row */
+/* Zero (Clown) Row */
 .zero-cell {
   background-color: var(--surface-deep);
   border-color: var(--border-hairline);
@@ -802,19 +802,31 @@ input:focus-visible {
 }
 
 .zero-cell.has-zeros {
-  color: var(--danger);
+  color: var(--text-secondary);
 }
 
 .zero-cell:hover {
   background-color: var(--danger-surface);
   border-color: var(--danger-border);
-  color: var(--danger);
+  color: var(--text-primary);
 }
 
 .zero-icon {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+}
+
+.clown-nose {
+  fill: var(--danger);
+  stroke: var(--danger);
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.zero-cell.has-zeros .clown-nose,
+.zero-cell:hover .clown-nose {
+  opacity: 1;
 }
 
 .zero-badge {

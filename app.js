@@ -115,7 +115,7 @@ const ICONS = Object.freeze({
   history: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>`,
   undo: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>`,
   close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
-  jesterHat: `<svg class="zero-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19q6-2.4 12 0"/><path d="M6.5 18.7C4.8 15.5 4.8 12.8 5.8 11.5c1.6.1 3.1 1.5 4.1 3.1"/><path d="M17.5 18.7c1.7-3.2 1.7-5.9.7-7.2-1.6.1-3.1 1.5-4.1 3.1"/><path d="M9.5 18.1c.1-4.6 1.1-8.5 2.5-10.9 1.4 2.4 2.4 6.3 2.5 10.9"/><circle cx="4.6" cy="10.6" r="1.5"/><circle cx="12" cy="5.5" r="1.5"/><circle cx="19.4" cy="10.6" r="1.5"/></svg>`
+  clownFace: `<svg class="zero-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.5" r="6.5"/><path d="M7 8.3C3.8 7.6 3.2 10.2 4.5 11.4 3.1 12.6 3.8 15.2 5.8 14.3"/><path d="M17 8.3c3.2-.7 3.8 1.9 2.5 3.1 1.4 1.2.7 3.8-1.3 2.9"/><circle cx="9.7" cy="10.2" r="0.8" fill="currentColor" stroke="none"/><circle cx="14.3" cy="10.2" r="0.8" fill="currentColor" stroke="none"/><circle class="clown-nose" cx="12" cy="12.8" r="1.6"/><path d="M9.2 15.5q2.8 2 5.6 0"/></svg>`
 });
 
 /** @type {WakeLockSentinel|null} Active screen wake lock instance */
@@ -1010,7 +1010,7 @@ function renderGame(options = {}) {
 
     return `
       <button type="button" class="${cellClass}" data-player="${player.id}" data-zero="true" aria-label="${player.initials} Tour à zéro (${player.zeros})">
-        ${ICONS.jesterHat}
+        ${ICONS.clownFace}
         ${player.zeros > 0 ? `<span class="zero-badge">${player.zeros}</span>` : ""}
       </button>
     `;
